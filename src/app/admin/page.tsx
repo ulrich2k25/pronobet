@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminSession } from "@/lib/adminAuth";
 import { getDb } from "@/lib/db";
@@ -82,7 +82,7 @@ export default async function AdminPage({ searchParams }: Props) {
     <div className="mx-auto max-w-6xl space-y-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div><p className="text-xs font-bold uppercase tracking-[.25em] text-lime-300">PronoBet</p><h1 className="mt-2 text-3xl font-extrabold">Administration</h1><p className="mt-2 text-sm text-white/50">Connecté : {admin.username}</p></div>
-        <Link href="/matches" className="rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10">Retour au site</Link>
+        <Link href="/admin/paiements" className="rounded-xl bg-lime-400 px-4 py-2 text-sm font-bold text-black hover:bg-lime-300">Paiements</Link><Link href="/matches" className="rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10">Retour au site</Link>
       </header>
       {(params.success || params.error) && <p role="status" className={`rounded-xl border p-4 text-sm ${params.error ? "border-red-400/30 bg-red-500/10 text-red-200" : "border-lime-400/30 bg-lime-500/10 text-lime-200"}`}>{params.error || params.success}</p>}
       <section aria-label="Statistiques" className="grid gap-4 sm:grid-cols-3">{stats.map(([label, value]) => <div key={label} className="rounded-2xl border border-white/10 bg-white/[.035] p-6"><p className="text-sm text-white/55">{label}</p><p className="mt-3 text-3xl font-extrabold text-lime-300">{value.toLocaleString("fr-FR")}</p></div>)}</section>

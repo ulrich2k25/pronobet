@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, History, LogOut, Trophy, User, Ticket } from "lucide-react";
+import { BarChart3, History, LogOut, Trophy, User, Ticket, Send, Crown } from "lucide-react";
 
 type Item = { label: string; href: string; icon: React.ReactNode };
 type Me = { id: string; username: string };
@@ -13,6 +13,7 @@ const ANALYSE_ITEMS: Item[] = [
   { label: "Compétitions", href: "/competitions", icon: <Trophy className="h-5 w-5" /> },
   { label: "Historique", href: "/historique", icon: <History className="h-5 w-5" /> },
   { label: "Profil", href: "/profil", icon: <User className="h-5 w-5" /> },
+  { label: "Abonnement", href: "/abonnement", icon: <Crown className="h-5 w-5" /> },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -172,6 +173,20 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
             <div className="mt-2 text-xs text-white/50">Analyse les matchs sans limite.</div>
           </div>
+
+            {/* Canal Telegram */}
+            <a
+              href="https://t.me/fixed1xbetpro"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onNavigate?.()}
+              aria-label="Rejoindre notre canal Telegram (nouvel onglet)"
+              className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm font-semibold text-sky-100 transition hover:bg-sky-400/15"
+            >
+              <Send className="h-5 w-5 text-sky-300" />
+              <span className="min-w-0 flex-1 truncate">Rejoindre notre Telegram</span>
+              <span aria-hidden="true" className="shrink-0 text-sky-300">↗</span>
+            </a>
         </div>
 
         {/* Navigation réservée à l'administrateur */}
@@ -216,3 +231,5 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     </div>
   );
 }
+
+
