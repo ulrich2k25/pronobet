@@ -89,3 +89,13 @@ body::before {
   border: 1px solid rgba(255, 255, 255, 0.10);
   backdrop-filter: blur(14px);
 }
+
+/* Bouton Parier ici (lien partenaire) */
+.pb-bet-cta{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:56px;padding:12px 16px;border-radius:16px;overflow:hidden;text-decoration:none;color:#1A0F00;background:linear-gradient(135deg,#FFD84D 0%,#FF9F1C 55%,#FF6B1A 100%);box-shadow:0 0 0 2px rgba(255,216,77,.35),0 8px 24px rgba(255,140,0,.40);animation:pb-bet-pulse 1.8s ease-in-out infinite;transition:transform .15s ease}
+.pb-bet-cta:hover{transform:scale(1.03)}
+.pb-bet-cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:pb-bet-shine 2.8s ease-in-out infinite}
+.pb-bet-cta__label{font-weight:900;font-size:17px;letter-spacing:.04em}
+.pb-bet-cta__sub{font-size:11px;font-weight:700;opacity:.8}
+@keyframes pb-bet-pulse{0%,100%{box-shadow:0 0 0 2px rgba(255,216,77,.35),0 8px 24px rgba(255,140,0,.40)}50%{box-shadow:0 0 0 5px rgba(255,216,77,.20),0 10px 34px rgba(255,140,0,.75)}}
+@keyframes pb-bet-shine{0%{left:-60%}60%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.pb-bet-cta,.pb-bet-cta::after{animation:none}}

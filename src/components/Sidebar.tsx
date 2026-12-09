@@ -162,17 +162,19 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             })}
           </div>
 
-          {/* Code promo */}
+          {/* Parier ici (lien partenaire) */}
           <div className="mt-4">
-            <div className="w-full flex items-center justify-between rounded-2xl px-4 py-3 border border-white/10 bg-black/20 hover:bg-white/5 transition">
-              <div className="flex items-center gap-3">
-                <Ticket className="h-5 w-5 text-white/70" />
-                <span className="font-medium text-white/80">Code promo</span>
-              </div>
-              <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/20">
-                BONNUS
-              </span>
-            </div>
+            <a
+              href="https://reffpa.com/L?tag=d_6475494m_2896c_Pronobet&site=6475494&ad=2896"
+              target="_blank"
+              rel="sponsored noopener"
+              onClick={() => onNavigate?.()}
+              aria-label="Parier ici (lien partenaire, nouvel onglet)"
+              className="pb-bet-cta"
+            >
+              <span className="pb-bet-cta__label">PARIER ICI ↗</span>
+              <span className="pb-bet-cta__sub">Lien partenaire · +18 ans</span>
+            </a>
           </div>
 
           {/* Accès */}

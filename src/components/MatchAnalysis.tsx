@@ -654,6 +654,18 @@ export default function Home() {
                     </p>
                   </section>
                 )}
+                  <div className="mt-5">
+                    <a
+                      href="https://reffpa.com/L?tag=d_6475494m_2896c_Pronobet&site=6475494&ad=2896"
+                      target="_blank"
+                      rel="sponsored noopener"
+                      aria-label="Parier ici (lien partenaire, nouvel onglet)"
+                      className="pb-bet-cta"
+                    >
+                      <span className="pb-bet-cta__label">PARIER ICI ↗</span>
+                      <span className="pb-bet-cta__sub">Lien partenaire · +18 ans</span>
+                    </a>
+                  </div>
               </div>
             </section>
           )}
