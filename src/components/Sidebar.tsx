@@ -172,7 +172,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               aria-label="Parier ici (lien partenaire, nouvel onglet)"
               className="pb-bet-cta"
             >
-              <span className="pb-bet-cta__label">PARIER ICI ↗</span>
+              <span className="pb-bet-cta__label">PARIER ICI</span>
               <span className="pb-bet-cta__sub">Lien partenaire · +18 ans</span>
             </a>
           </div>
@@ -197,7 +197,6 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             >
               <Send className="h-5 w-5 text-sky-300" />
               <span className="min-w-0 flex-1 truncate">Rejoindre notre Telegram</span>
-              <span aria-hidden="true" className="shrink-0 text-sky-300">↗</span>
             </a>
         </div>
 

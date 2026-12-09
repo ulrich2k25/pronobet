@@ -442,7 +442,6 @@ export default function Home() {
                 <path d="M22 2 11 13" />
               </svg>
               <span className="min-w-0">Rejoindre notre canal Telegram</span>
-              <span aria-hidden="true" className="shrink-0 text-[#82D8FF]">↗</span>
             </a>
           </div>
         </div>
@@ -662,7 +661,7 @@ export default function Home() {
                       aria-label="Parier ici (lien partenaire, nouvel onglet)"
                       className="pb-bet-cta"
                     >
-                      <span className="pb-bet-cta__label">PARIER ICI ↗</span>
+                      <span className="pb-bet-cta__label">PARIER ICI</span>
                       <span className="pb-bet-cta__sub">Lien partenaire · +18 ans</span>
                     </a>
                   </div>
