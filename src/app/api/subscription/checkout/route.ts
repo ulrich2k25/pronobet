@@ -240,9 +240,10 @@ async function handlePendingPayment(
   }
 
   // 6. Session annulée ou expirée, sans transaction associée.
-  const terminal = status.status === "CANCELLED" || status.status === "EXPIRED";
+  const failedTx = status.status === "FAILED" && status.transaction_status === "FAILED";
+  const terminal = status.status === "CANCELLED" || status.status === "EXPIRED" || failedTx;
 
-  if (!terminal || status.transaction_id) {
+  if (!terminal || (status.transaction_id && !failedTx)) {
     return respond(
       {
         error: "PAYMENT_STATUS_UNRESOLVED",

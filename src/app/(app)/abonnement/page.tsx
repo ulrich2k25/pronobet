@@ -384,7 +384,7 @@ export default async function AbonnementPage({ searchParams }: PageProps) {
       </div>
 
       {active && (
-        <p className="mt-5 rounded-[16px] border border-[#46613F] bg-[#1A2C1B] p-4 text-sm leading-6 text-[#C4D7B8]">Votre accès est actuellement actif. Le renouvellement manuel sera disponible après l&apos;intégration du paiement.</p>
+        <p className="mt-5 rounded-[16px] border border-[#46613F] bg-[#1A2C1B] p-4 text-sm leading-6 text-[#C4D7B8]">Votre accès est actuellement actif. Vous pourrez renouveler votre abonnement ici à la fin de votre période d&apos;accès.</p>
       )}
       {guest && (
         <Link href={`/login?next=${encodeURIComponent("/abonnement")}`} className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[15px] bg-[#C9F76B] px-5 text-sm font-black text-[#0B170D] transition hover:bg-[#D9FF94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9F76B]">Se connecter</Link>
