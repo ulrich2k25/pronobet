@@ -202,6 +202,26 @@ export default function SasPayCheckout({
     }
   }, [paymentReference, verifyPayment]);
 
+  // Relance automatique : toutes les 10 secondes, 5 minutes au maximum.
+  const autoRetries = useRef(0);
+
+  useEffect(() => {
+    if (verificationState !== "pending" || !paymentReference) {
+      return;
+    }
+
+    if (autoRetries.current >= 30) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      autoRetries.current += 1;
+      void verifyPayment();
+    }, 10000);
+
+    return () => window.clearTimeout(timer);
+  }, [verificationState, paymentReference, verifyPayment]);
+
   // Démarrer ou reprendre un paiement.
 
   async function startCheckout(event: FormEvent<HTMLFormElement>) {
