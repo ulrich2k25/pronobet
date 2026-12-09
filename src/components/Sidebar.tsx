@@ -176,7 +176,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
             {/* Canal Telegram */}
             <a
-              href="https://t.me/fixed1xbetpro"
+              href="https://t.me/+ui9fx2zLOSc2NGY0"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onNavigate?.()}

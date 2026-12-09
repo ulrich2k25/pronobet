@@ -426,7 +426,7 @@ export default function Home() {
             </p>
             {/* Accès compact au canal Telegram sur téléphone et tablette. */}
             <a
-              href="https://t.me/fixed1xbetpro"
+              href="https://t.me/+ui9fx2zLOSc2NGY0"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Rejoindre notre canal Telegram (nouvel onglet)"

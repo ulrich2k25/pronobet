@@ -403,7 +403,7 @@ export default function SasPayCheckout({
       <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#698756] bg-[#C9F76B]/[0.08] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#C9F76B]"><span className="h-1.5 w-1.5 rounded-full bg-[#C9F76B]" /> Paiement sécurisé · SasPay</div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="min-w-0 text-xl font-black leading-tight tracking-tight text-[#F3F8EF] sm:text-2xl">
-          {renewal ? "Renouveler mon abonnement" : "Activer PREDIXFOOT Premium"}
+          {renewal ? "Renouveler mon abonnement" : "Activer PRONOBET Premium"}
         </h2>
 
         <span className="shrink-0 rounded-full border border-[#678350] bg-[#2C442B] px-3 py-1.5 text-xs font-extrabold text-[#D8FFA7]">
@@ -444,7 +444,7 @@ export default function SasPayCheckout({
 
         <p className="mt-2 text-xs leading-5 text-[#B3C3AE]">
           Cette adresse est utilisée uniquement pour préparer votre paiement.
-          Votre compte PREDIXFOOT reste inchangé.
+          Votre compte PRONOBET reste inchangé.
         </p>
 
         {feedback && (

@@ -1,4 +1,4 @@
-﻿const SASPAY_API_URL = "https://api.saspay.me/api/v1";
+const SASPAY_API_URL = "https://api.saspay.me/api/v1";
 
 export const PREMIUM_PRICE_XAF = 500;
 export const PREMIUM_DURATION_DAYS = 30;
@@ -64,7 +64,7 @@ export async function createSasPayCheckout({
       amount: PREMIUM_PRICE_XAF.toFixed(2),
       currency: "XAF",
       country: "CM",
-      description: "PREDIXFOOT Premium - 30 jours",
+      description: "PRONOBET Premium - 30 jours",
       customer_email: customerEmail,
       customer_name: customerName,
       return_url: returnUrl,
