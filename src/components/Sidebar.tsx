@@ -3,13 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, History, LogOut, Trophy, User, Ticket, Send, Crown } from "lucide-react";
+import { BarChart3, History, LogOut, Trophy, User, Ticket, Send, Crown, CalendarDays } from "lucide-react";
 
 type Item = { label: string; href: string; icon: React.ReactNode };
 type Me = { id: string; username: string };
 
 const ANALYSE_ITEMS: Item[] = [
   { label: "Matchs", href: "/matches", icon: <BarChart3 className="h-5 w-5" /> },
+  { label: "Pronos du jour", href: "/pronos", icon: <CalendarDays className="h-5 w-5" /> },
   { label: "Compétitions", href: "/competitions", icon: <Trophy className="h-5 w-5" /> },
   { label: "Historique", href: "/historique", icon: <History className="h-5 w-5" /> },
   { label: "Profil", href: "/profil", icon: <User className="h-5 w-5" /> },

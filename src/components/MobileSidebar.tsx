@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, Crown, History, ShieldCheck, Trophy, User } from "lucide-react";
+import { BarChart3, CalendarDays, Crown, History, ShieldCheck, Trophy, User } from "lucide-react";
 
 // Identical navigation routes; this component only changes visual presentation.
 const ITEMS = [
   { label: "Matchs", href: "/matches", icon: BarChart3 },
+  { label: "Pronos", href: "/pronos", icon: CalendarDays },
   { label: "Compétitions", href: "/competitions", icon: Trophy },
   { label: "Historique", href: "/historique", icon: History },
   { label: "Profil", href: "/profil", icon: User },
@@ -76,7 +77,7 @@ export default function MobileSidebar() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-[#39493E] bg-[#0B1510]/95 shadow-[0_-16px_38px_rgba(0,0,0,0.32)] backdrop-blur-2xl md:hidden"
       >
-        <div className={`mx-auto grid w-full max-w-screen-sm gap-1 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] ${isAdmin ? "grid-cols-6" : "grid-cols-5"}`}>
+        <div className={`mx-auto grid w-full max-w-screen-sm gap-1 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] ${isAdmin ? "grid-cols-7" : "grid-cols-6"}`}>
           {items.map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
