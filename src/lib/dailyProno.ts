@@ -51,6 +51,21 @@ type Candidate = {
 async function findCandidates(): Promise<Candidate[]> {
   const found: Candidate[] = [];
 
+  // Ne jamais reproposer un match deja annonce.
+  const used = new Set<string>();
+
+  try {
+    const sql = getDb();
+    const rows = (await sql`
+      SELECT home_id, away_id FROM public.daily_prono
+      WHERE kickoff > NOW() - INTERVAL '1 day'
+    `) as Array<{ home_id: number; away_id: number }>;
+
+    for (const r of rows) used.add(`${r.home_id}:${r.away_id}`);
+  } catch {
+    // En cas d'erreur, on continue sans filtre.
+  }
+
   // Aujourd'hui, puis les 2 jours suivants si aucun match populaire.
   for (let offset = 0; offset < 3 && found.length === 0; offset++) {
     const date = new Date(Date.now() + offset * 86400000)
@@ -88,6 +103,8 @@ async function findCandidates(): Promise<Candidate[]> {
       ) {
         continue;
       }
+
+      if (used.has(`${home.id}:${away.id}`)) continue;
 
       const h = TOP_CLUBS.has(home.id) ? 1 : 0;
       const a = TOP_CLUBS.has(away.id) ? 1 : 0;
