@@ -35,6 +35,7 @@ export default function ProfilPage() {
 
   const [me, setMe] = useState<Me | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [statusText, setStatusText] = useState<string>("");
   const [items, setItems] = useState<HistoryItem[]>([]);
 
   useEffect(() => {
@@ -47,6 +48,18 @@ export default function ProfilPage() {
       const data = await res.json().catch(() => null);
 
       setAuthed(!!data?.authenticated);
+      if (data?.authenticated) {
+        const left = typeof data?.freeRemaining === "number" ? data.freeRemaining : null;
+        setStatusText(
+          data?.isAdmin === true
+            ? "Accès admin"
+            : data?.premium === true
+              ? "Premium actif"
+              : left !== null
+                ? `${left} analyse${left > 1 ? "s" : ""} gratuite${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}`
+                : ""
+        );
+      }
 
       if (data?.user) {
         setMe(data.user);
@@ -115,7 +128,7 @@ export default function ProfilPage() {
 
                 <div className="mt-0.5 text-[11px] leading-4 text-white/40 sm:text-xs">
                   {authed
-                    ? "Accès activé"
+                    ? (statusText || "Compte actif")
                     : "Connecte-toi pour accéder à toutes les fonctionnalités."}
                 </div>
               </div>
