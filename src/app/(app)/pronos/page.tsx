@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { getDailyProno } from "@/lib/dailyProno";
+import { getPronoResults, type PronoResultItem } from "@/lib/pronoResults";
 import LockedMatches from "@/components/LockedMatches";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,29 @@ function fmt(value: string) {
   });
 }
 
+function ResultRow({ r }: { r: PronoResultItem }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 break-words text-sm font-bold text-white">
+          {r.homeName} {r.homeGoals} - {r.awayGoals} {r.awayName}
+        </div>
+        <span
+          className={
+            r.hit
+              ? "shrink-0 rounded-full bg-[#C9F76B]/15 px-3 py-1 text-xs font-bold text-[#C9F76B]"
+              : "shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70"
+          }
+        >
+          {r.hit ? "Bien prévu" : "Raté"}
+        </span>
+      </div>
+      <div className="mt-1 text-xs text-white/50">
+        {r.matchDay.slice(8, 10)}/{r.matchDay.slice(5, 7)} · {r.outcomeLabel} · annoncé à {r.announced} %
+      </div>
+    </div>
+  );
+}
 export default async function PronosPage() {
   const prono = await getDailyProno();
   const loggedIn = Boolean((await cookies()).get("pb_token")?.value);
@@ -40,6 +64,8 @@ export default async function PronosPage() {
       </main>
     );
   }
+
+  const results = await getPronoResults();
 
   const p = prono.prediction;
 
@@ -92,6 +118,35 @@ export default async function PronosPage() {
           certitudes : aucune issue n&apos;est garantie.
         </p>
       </section>
+
+      {results.items.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-extrabold">Dernier résultat</h2>
+          <p className="mt-1 text-sm text-white/60">
+            Bien prévu : l&apos;issue que nous donnions comme la plus probable s&apos;est réalisée.
+          </p>
+          {results.total >= 30 && (
+            <p className="mt-2 text-sm font-bold text-[#C9F76B]">
+              Bien prévu : {results.hits} sur {results.total}
+            </p>
+          )}
+          <div className="mt-4">
+            <ResultRow r={results.items[0]} />
+          </div>
+          {results.items.length > 1 && (
+            <details className="mt-3">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-bold text-[#C9F76B] transition hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                Voir les résultats précédents ({Math.min(results.items.length - 1, 9)})
+              </summary>
+              <div className="mt-3 grid gap-3">
+                {results.items.slice(1, 10).map((r) => (
+                  <ResultRow key={r.day} r={r} />
+                ))}
+              </div>
+            </details>
+          )}
+        </section>
+      )}
 
       <section className="mt-8">
         <h2 className="text-lg font-extrabold">Autres matchs à venir</h2>
