@@ -1,5 +1,12 @@
 {
-  "crons": [
-    { "path": "/api/cron/saspay", "schedule": "0 6 * * *" }
-  ]
+    "crons":  [
+                  {
+                      "path":  "/api/cron/saspay",
+                      "schedule":  "0 6 * * *"
+                  },
+                  {
+                      "path":  "/api/cron/prono",
+                      "schedule":  "15 6 * * *"
+                  }
+              ]
 }
