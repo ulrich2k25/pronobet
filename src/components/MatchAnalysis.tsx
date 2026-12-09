@@ -342,7 +342,7 @@ export default function Home() {
         return;
       }
 
-      setResult(out.prediction);
+      setResult(out.prediction); window.dispatchEvent(new Event("pb-refresh-me"));
 
       // ✅ scroll direct vers le résultat (visible sur mobile)
       setTimeout(() => {

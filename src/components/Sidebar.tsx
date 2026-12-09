@@ -35,7 +35,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   useEffect(() => {
     let cancelled = false;
 
-    (async () => {
+    const load = async () => {
       try {
         const res = await fetch("/api/auth/me", {
           cache: "no-store",
@@ -56,10 +56,15 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           setMe(null);
         }
       }
-    })();
+    };
+
+    load();
+    const onRefresh = () => { load(); };
+    window.addEventListener("pb-refresh-me", onRefresh);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("pb-refresh-me", onRefresh);
     };
   }, []);
 
