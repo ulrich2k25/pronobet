@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { getDb } from "@/lib/db";
@@ -32,7 +32,9 @@ export async function GET() {
       SELECT u.id, u.username,
         EXISTS (
           SELECT 1 FROM public.admin_users AS a WHERE a.user_id = u.id
-        ) AS is_admin
+        ) AS is_admin,
+        EXISTS (SELECT 1 FROM public.subscriptions s WHERE s.user_id = u.id AND s.status = 'active' AND s.current_period_start <= NOW() AND s.current_period_end > NOW()) AS premium,
+        (SELECT COUNT(*) FROM public.analysis_usage au WHERE au.user_id = u.id) AS used
       FROM public.users AS u
       WHERE u.id = ${userId}
     `;
@@ -44,6 +46,9 @@ export async function GET() {
         authenticated: true,
         user: { id: user.id, username: user.username },
         isAdmin: user.is_admin,
+        premium: user.premium,
+        freeUsed: Number(user.used),
+        freeRemaining: Math.max(0, 3 - Number(user.used)),
       },
       { headers: noStore }
     );

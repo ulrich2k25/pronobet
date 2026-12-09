@@ -332,6 +332,11 @@ export default function Home() {
         return;
       }
 
+      if (res.status === 402 || out?.error === "SUBSCRIPTION_REQUIRED") {
+        window.location.href = "/abonnement?next=" + encodeURIComponent("/matches");
+        return;
+      }
+
       if (!res.ok) {
         setError(out?.error || "Erreur analyse");
         return;

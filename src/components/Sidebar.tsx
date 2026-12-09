@@ -28,6 +28,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [premium, setPremium] = useState(false);
+  const [freeRemaining, setFreeRemaining] = useState<number | null>(null);
   const [loadingLogout, setLoadingLogout] = useState(false);
 
   useEffect(() => {
@@ -46,6 +48,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         setAuthed(!!data?.authenticated);
         setMe(data?.user ?? null);
         setIsAdmin(data?.authenticated === true && data?.isAdmin === true);
+      setPremium(data?.premium === true);
+      setFreeRemaining(typeof data?.freeRemaining === "number" ? data.freeRemaining : null);
       } catch {
         if (!cancelled) {
           setAuthed(false);
@@ -81,7 +85,8 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   const username = me?.username || (authed ? "Compte" : "—");
-  const planLabel = authed ? "Accès activé" : "Non connecté";
+  const statusText = !authed ? "Non connecté" : isAdmin ? "Accès admin" : premium ? "Premium actif" : freeRemaining !== null ? `${freeRemaining} analyse${freeRemaining > 1 ? "s" : ""} gratuite${freeRemaining > 1 ? "s" : ""} restante${freeRemaining > 1 ? "s" : ""}` : "Accès activé";
+  const planLabel = statusText;
 
   return (
     <div
@@ -167,11 +172,11 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
           {/* Accès */}
           <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-            <div className="text-xs text-white/60 mb-2">Accès illimité</div>
+            <div className="text-xs text-white/60 mb-2">Mon accès</div>
             <div className="text-sm text-emerald-200 font-semibold">
-              {authed ? "Accès activé." : "Connecte-toi pour activer l’accès."}
+              {authed ? statusText + "." : "Connecte-toi pour activer l’accès."}
             </div>
-            <div className="mt-2 text-xs text-white/50">Analyse les matchs sans limite.</div>
+            <div className="mt-2 text-xs text-white/50">{isAdmin || premium ? "Analyse les matchs sans limite." : "3 analyses gratuites, puis Premium."}</div>
           </div>
 
             {/* Canal Telegram */}

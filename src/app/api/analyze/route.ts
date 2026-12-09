@@ -1,6 +1,9 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
+import { getDb } from "@/lib/db";
+
+const FREE_ANALYSES = 3;
 
 const schema = z.object({
   teamA: z.string().min(2),
@@ -56,14 +59,89 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
   }
 
+  let userId: string;
+
   try {
-    jwt.verify(token, process.env.JWT_SECRET!);
+    const payload = jwt.verify(token, process.env.JWT_SECRET!);
+    if (
+      typeof payload === "string" ||
+      typeof payload.sub !== "string" ||
+      !payload.sub
+    ) {
+      return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    }
+    userId = payload.sub;
   } catch {
     return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
   }
 
   const body = await req.json();
   const { teamA, teamB } = schema.parse(body);
+
+  // ✅ même match même si inversé (teamA/teamB)
+  const a = norm(teamA);
+  const b = norm(teamB);
+  const matchKey = [a, b].sort().join("|");
+
+  // ✅ Limite : 3 analyses gratuites, ensuite abonnement actif requis.
+  const enforce = process.env.SASPAY_PAYMENTS_ENABLED === "true";
+
+  try {
+    const sql = getDb();
+    const rows = await sql`
+      SELECT
+        (SELECT COUNT(*) FROM public.analysis_usage WHERE user_id = ${userId}) AS used,
+        EXISTS (SELECT 1 FROM public.analysis_usage
+                WHERE user_id = ${userId} AND match_key = ${matchKey}) AS seen,
+        EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = ${userId}) AS is_admin,
+        EXISTS (SELECT 1 FROM public.subscriptions
+                WHERE user_id = ${userId} AND status = 'active'
+                  AND current_period_start <= NOW()
+                  AND current_period_end > NOW()) AS premium
+    `;
+    const r = rows[0] as {
+      used: string | number;
+      seen: boolean;
+      is_admin: boolean;
+      premium: boolean;
+    };
+
+    if (
+      enforce &&
+      !r.seen &&
+      !r.is_admin &&
+      !r.premium &&
+      Number(r.used) >= FREE_ANALYSES
+    ) {
+      return NextResponse.json(
+        {
+          error: "SUBSCRIPTION_REQUIRED",
+          freeLimit: FREE_ANALYSES,
+          freeUsed: Number(r.used),
+          message:
+            "Vos 3 analyses gratuites sont utilisées. Activez Premium pour continuer.",
+        },
+        { status: 402 }
+      );
+    }
+
+    if (!r.seen) {
+      await sql`
+        INSERT INTO public.analysis_usage (user_id, match_key)
+        VALUES (${userId}, ${matchKey})
+        ON CONFLICT DO NOTHING
+      `;
+    }
+  } catch (error) {
+    console.error(
+      "Analysis usage check failed:",
+      error instanceof Error ? error.message : error
+    );
+    // Si la limite est active, on ne laisse pas passer sans vérification.
+    if (enforce) {
+      return NextResponse.json({ error: "USAGE_CHECK_FAILED" }, { status: 503 });
+    }
+  }
 
   const userKey = token.slice(0, 32);
 
@@ -72,11 +150,6 @@ export async function POST(req: Request) {
     entry = { counter: 0, cache: new Map() };
     store.set(userKey, entry);
   }
-
-  // ✅ même match même si inversé (teamA/teamB)
-  const a = norm(teamA);
-  const b = norm(teamB);
-  const matchKey = [a, b].sort().join("|");
 
   // ✅ Si déjà analysé → même résultat
   const cached = entry.cache.get(matchKey);
