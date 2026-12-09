@@ -60,6 +60,20 @@ export default async function AdminPaiementsPage({ searchParams }: Props) {
 
   const sql = getDb();
 
+  let sources: Array<{ src: string; visits: number | string }> = [];
+
+  try {
+    sources = (await sql`
+      SELECT src, COUNT(*) AS visits
+      FROM public.visit_sources
+      WHERE created_at > NOW() - INTERVAL '7 days'
+      GROUP BY src
+      ORDER BY visits DESC
+      LIMIT 10
+    `) as typeof sources;
+  } catch {
+    sources = [];
+  }
   const [stats, payments, totalRows, events] = await Promise.all([
     sql`
       SELECT
@@ -141,6 +155,21 @@ export default async function AdminPaiementsPage({ searchParams }: Props) {
         ))}
       </section>
 
+      <section className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <h2 className="text-sm font-bold">Visites par source (7 jours)</h2>
+        {sources.length === 0 ? (
+          <p className="mt-2 text-xs text-white/60">Aucune visite enregistrée.</p>
+        ) : (
+          <ul className="mt-2 grid gap-1 text-sm">
+            {sources.map((s) => (
+              <li key={s.src} className="flex justify-between gap-3">
+                <span className="break-all">{s.src}</span>
+                <span className="font-bold">{Number(s.visits).toLocaleString("fr-FR")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <form method="get" className="mt-6 flex flex-wrap gap-2">
         <input
           name="q"

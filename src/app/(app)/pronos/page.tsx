@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { getDailyProno } from "@/lib/dailyProno";
 import { getPronoResults, type PronoResultItem } from "@/lib/pronoResults";
 import LockedMatches from "@/components/LockedMatches";
+import { trackVisit } from "@/lib/trackVisit";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,8 @@ function ResultRow({ r }: { r: PronoResultItem }) {
     </div>
   );
 }
-export default async function PronosPage() {
+export default async function PronosPage({ searchParams }: { searchParams: Promise<{ src?: string }> }) {
+  await trackVisit((await searchParams).src);
   const prono = await getDailyProno();
   const loggedIn = Boolean((await cookies()).get("pb_token")?.value);
 
