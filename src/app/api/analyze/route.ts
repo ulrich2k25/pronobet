@@ -1,98 +1,110 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
+
 import { getDb } from "@/lib/db";
+import { footballGet } from "@/lib/football";
+import {
+  calculateStatisticalPrediction,
+  type HistoricalFixture,
+  type StatisticalPrediction,
+} from "@/lib/statisticalPrediction";
+
+export const dynamic = "force-dynamic";
 
 const FREE_ANALYSES = 3;
 
 const schema = z.object({
-  teamA: z.string().min(2),
-  teamB: z.string().min(2),
+  teamA: z.string().trim().min(2).max(120),
+  teamB: z.string().trim().min(2).max(120),
+  teamAId: z.number().int().positive(),
+  teamBId: z.number().int().positive(),
 });
 
-function getTokenFromCookie(cookie: string) {
-  const m = cookie.match(/pb_token=([^;]+)/);
-  return m?.[1];
+type CacheEntry = {
+  prediction: StatisticalPrediction;
+  expiresAt: number;
+};
+
+// Cache temporaire : les positions domicile/exterieur restent distinctes.
+const predictionCache = new Map<string, CacheEntry>();
+const CACHE_DURATION = 15 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 100;
+
+function respond(data: object, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
-function norm(s: string) {
-  return s.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function pickRotatingPrediction(teamA: string, teamB: string, step: number) {
-  // step: 0 => équipe A gagne, 1 => nul, 2 => équipe B gagne
-  if (step === 0) {
-    return {
-      match: `${teamA} vs ${teamB}`,
-      probs: { home: 0.55, draw: 0.25, away: 0.2 },
-      tip: `Victoire ${teamA}`,
-      confidence: 0.72,
-    };
-  }
-  if (step === 1) {
-    return {
-      match: `${teamA} vs ${teamB}`,
-      probs: { home: 0.33, draw: 0.4, away: 0.27 },
-      tip: "Match nul",
-      confidence: 0.62,
-    };
-  }
-  return {
-    match: `${teamA} vs ${teamB}`,
-    probs: { home: 0.22, draw: 0.28, away: 0.5 },
-    tip: `Victoire ${teamB}`,
-    confidence: 0.7,
-  };
-}
-
-// userKey -> { counter, cache(matchKey -> prediction) }
-const store = new Map<
-  string,
-  { counter: number; cache: Map<string, any> }
->();
-
-export async function POST(req: Request) {
-  const cookie = req.headers.get("cookie") || "";
-  const token = getTokenFromCookie(cookie);
+export async function POST(req: NextRequest) {
+  // 1. Verifier la connexion.
+  const token = req.cookies.get("pb_token")?.value;
 
   if (!token) {
-    return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    return respond({ error: "AUTH_REQUIRED" }, 401);
+  }
+
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    return respond({ error: "SERVER_CONFIGURATION_ERROR" }, 500);
   }
 
   let userId: string;
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET!);
+    const decoded = jwt.verify(token, secret);
+
     if (
-      typeof payload === "string" ||
-      typeof payload.sub !== "string" ||
-      !payload.sub
+      typeof decoded === "string" ||
+      typeof decoded.sub !== "string" ||
+      !decoded.sub
     ) {
-      return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+      return respond({ error: "AUTH_REQUIRED" }, 401);
     }
-    userId = payload.sub;
+
+    userId = decoded.sub;
   } catch {
-    return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    return respond({ error: "AUTH_REQUIRED" }, 401);
   }
 
-  const body = await req.json();
-  const { teamA, teamB } = schema.parse(body);
-
-  // ✅ même match même si inversé (teamA/teamB)
-  const a = norm(teamA);
-  const b = norm(teamB);
-  const matchKey = [a, b].sort().join("|");
-
-  // ✅ Limite : 3 analyses gratuites, ensuite abonnement actif requis.
-  const enforce = process.env.SASPAY_PAYMENTS_ENABLED === "true";
+  // 2. Verifier les equipes et leurs identifiants API-Football.
+  let body: unknown;
 
   try {
-    const sql = getDb();
+    body = await req.json();
+  } catch {
+    return respond({ error: "INVALID_REQUEST" }, 400);
+  }
+
+  const parsed = schema.safeParse(body);
+
+  if (!parsed.success) {
+    return respond({ error: "INVALID_REQUEST" }, 400);
+  }
+
+  const { teamA, teamB, teamAId, teamBId } = parsed.data;
+
+  if (teamAId === teamBId) {
+    return respond({ error: "SAME_TEAM_NOT_ALLOWED" }, 400);
+  }
+
+  // Cle de comptage : meme rencontre, quel que soit l'ordre domicile/exterieur.
+  const usageKey = [teamAId, teamBId].sort((a, b) => a - b).join(":");
+
+  // 3. Limite : 3 analyses gratuites, ensuite abonnement actif requis.
+  const enforce = process.env.SASPAY_PAYMENTS_ENABLED === "true";
+  const sql = getDb();
+  let seen = false;
+
+  try {
     const rows = await sql`
       SELECT
         (SELECT COUNT(*) FROM public.analysis_usage WHERE user_id = ${userId}) AS used,
         EXISTS (SELECT 1 FROM public.analysis_usage
-                WHERE user_id = ${userId} AND match_key = ${matchKey}) AS seen,
+                WHERE user_id = ${userId} AND match_key = ${usageKey}) AS seen,
         EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = ${userId}) AS is_admin,
         EXISTS (SELECT 1 FROM public.subscriptions
                 WHERE user_id = ${userId} AND status = 'active'
@@ -106,6 +118,8 @@ export async function POST(req: Request) {
       premium: boolean;
     };
 
+    seen = r.seen;
+
     if (
       enforce &&
       !r.seen &&
@@ -113,68 +127,133 @@ export async function POST(req: Request) {
       !r.premium &&
       Number(r.used) >= FREE_ANALYSES
     ) {
-      return NextResponse.json(
+      return respond(
         {
           error: "SUBSCRIPTION_REQUIRED",
           freeLimit: FREE_ANALYSES,
           freeUsed: Number(r.used),
           message:
-            "Vos 3 analyses gratuites sont utilisées. Activez Premium pour continuer.",
+            "Vos 3 analyses gratuites sont utilisees. Activez Premium pour continuer.",
         },
-        { status: 402 }
+        402
       );
-    }
-
-    if (!r.seen) {
-      await sql`
-        INSERT INTO public.analysis_usage (user_id, match_key)
-        VALUES (${userId}, ${matchKey})
-        ON CONFLICT DO NOTHING
-      `;
     }
   } catch (error) {
     console.error(
       "Analysis usage check failed:",
       error instanceof Error ? error.message : error
     );
-    // Si la limite est active, on ne laisse pas passer sans vérification.
+
     if (enforce) {
-      return NextResponse.json({ error: "USAGE_CHECK_FAILED" }, { status: 503 });
+      return respond({ error: "USAGE_CHECK_FAILED" }, 503);
     }
   }
 
-  const userKey = token.slice(0, 32);
-
-  let entry = store.get(userKey);
-  if (!entry) {
-    entry = { counter: 0, cache: new Map() };
-    store.set(userKey, entry);
+  // Enregistre la rencontre comme analyse utilisee (apres un calcul reussi).
+  async function recordUsage() {
+    if (seen) return;
+    try {
+      await sql`
+        INSERT INTO public.analysis_usage (user_id, match_key)
+        VALUES (${userId}, ${usageKey})
+        ON CONFLICT DO NOTHING
+      `;
+    } catch (error) {
+      console.error(
+        "Analysis usage record failed:",
+        error instanceof Error ? error.message : error
+      );
+    }
   }
 
-  // ✅ Si déjà analysé → même résultat
-  const cached = entry.cache.get(matchKey);
+  // Team A = domicile ; Team B = exterieur. Ne jamais trier ces identifiants.
+  const matchKey = `${teamAId}:home:${teamBId}:away`;
+
+  // 4. Reutiliser une estimation recente si disponible.
+  const cached = predictionCache.get(matchKey);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    await recordUsage();
+
+    return respond({
+      ok: true,
+      mode: "statistical-poisson",
+      cached: true,
+      prediction: cached.prediction,
+    });
+  }
+
   if (cached) {
-    return NextResponse.json(
-      { ok: true, mode: "mock-rotating", cached: true, prediction: cached },
-      { status: 200 }
+    predictionCache.delete(matchKey);
+  }
+
+  // 5. Recuperer les vrais resultats historiques.
+  let homeFixtures: HistoricalFixture[];
+  let awayFixtures: HistoricalFixture[];
+
+  try {
+    const [homeData, awayData] = await Promise.all([
+      footballGet("/fixtures", { team: teamAId, last: 20 }),
+      footballGet("/fixtures", { team: teamBId, last: 20 }),
+    ]);
+
+    homeFixtures = Array.isArray(homeData?.response) ? homeData.response : [];
+    awayFixtures = Array.isArray(awayData?.response) ? awayData.response : [];
+  } catch (error) {
+    console.error(
+      "API-Football statistical data error:",
+      error instanceof Error ? error.message : error
+    );
+
+    return respond(
+      {
+        error: "FOOTBALL_DATA_UNAVAILABLE",
+        message: "Les donnees football sont temporairement indisponibles.",
+      },
+      502
     );
   }
 
-  // ✅ Nouveau match → rotation + cache
-  const step = entry.counter % 3;
-  entry.counter += 1;
+  // 6. Calculer les vraies probabilites.
+  const prediction = calculateStatisticalPrediction({
+    homeTeamId: teamAId,
+    awayTeamId: teamBId,
+    homeTeamName: teamA,
+    awayTeamName: teamB,
+    homeFixtures,
+    awayFixtures,
+  });
 
-  const prediction = pickRotatingPrediction(teamA, teamB, step);
-  entry.cache.set(matchKey, prediction);
+  if (!prediction) {
+    return respond(
+      {
+        error: "INSUFFICIENT_STATISTICAL_DATA",
+        message: "Pas assez de matchs disponibles pour une estimation fiable.",
+      },
+      422
+    );
+  }
 
-  return NextResponse.json(
-    {
-      ok: true,
-      mode: "mock-rotating",
-      cached: false,
-      index: entry.counter,
-      prediction,
-    },
-    { status: 200 }
-  );
+  // 7. Conserver temporairement le resultat calcule.
+  if (predictionCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = predictionCache.keys().next().value;
+
+    if (oldestKey !== undefined) {
+      predictionCache.delete(oldestKey);
+    }
+  }
+
+  predictionCache.set(matchKey, {
+    prediction,
+    expiresAt: Date.now() + CACHE_DURATION,
+  });
+
+  await recordUsage();
+
+  return respond({
+    ok: true,
+    mode: "statistical-poisson",
+    cached: false,
+    prediction,
+  });
 }
