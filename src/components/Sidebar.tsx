@@ -173,7 +173,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               className="pb-bet-cta"
             >
               <span className="pb-bet-cta__label">PARIER ICI</span>
-              <span className="pb-bet-cta__sub">Lien partenaire · +18 ans</span>
+              <span className="pb-bet-cta__sub">+18 ans · Jouer comporte des risques</span>
             </a>
           </div>
 
