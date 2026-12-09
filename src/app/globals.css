@@ -99,3 +99,7 @@ body::before {
 @keyframes pb-bet-pulse{0%,100%{box-shadow:0 0 0 2px rgba(255,216,77,.35),0 8px 24px rgba(255,140,0,.40)}50%{box-shadow:0 0 0 5px rgba(255,216,77,.20),0 10px 34px rgba(255,140,0,.75)}}
 @keyframes pb-bet-shine{0%{left:-60%}60%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){.pb-bet-cta,.pb-bet-cta::after{animation:none}}
+
+.pb-bet-cta--sm{width:auto;min-height:40px;padding:6px 14px;border-radius:12px;flex-shrink:0}
+.pb-bet-cta--sm .pb-bet-cta__label{font-size:13px;letter-spacing:.03em}
+.pb-bet-cta--sm .pb-bet-cta__sub{font-size:9px}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, History, ShieldCheck, Trophy, User } from "lucide-react";
+import { BarChart3, Crown, History, ShieldCheck, Trophy, User } from "lucide-react";
 
 // Identical navigation routes; this component only changes visual presentation.
 const ITEMS = [
@@ -11,6 +11,7 @@ const ITEMS = [
   { label: "Compétitions", href: "/competitions", icon: Trophy },
   { label: "Historique", href: "/historique", icon: History },
   { label: "Profil", href: "/profil", icon: User },
+  { label: "Abonnement", href: "/abonnement", icon: Crown },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -58,10 +59,16 @@ export default function MobileSidebar() {
             </span>
           </Link>
 
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#C9F76B]/25 bg-[#C9F76B]/[0.09] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#C9F76B]">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C9F76B] shadow-[0_0_12px_rgba(201,247,107,0.45)]" />
-            IA
-          </span>
+          <a
+            href="https://reffpa.com/L?tag=d_6475494m_2896c_Pronobet&site=6475494&ad=2896"
+            target="_blank"
+            rel="sponsored noopener"
+            aria-label="Parier ici (lien partenaire, nouvel onglet)"
+            className="pb-bet-cta pb-bet-cta--sm"
+          >
+            <span className="pb-bet-cta__label">PARIER ICI</span>
+            <span className="pb-bet-cta__sub">+18 ans</span>
+          </a>
         </div>
       </header>
 
@@ -69,7 +76,7 @@ export default function MobileSidebar() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-[#39493E] bg-[#0B1510]/95 shadow-[0_-16px_38px_rgba(0,0,0,0.32)] backdrop-blur-2xl md:hidden"
       >
-        <div className={`mx-auto grid w-full max-w-screen-sm gap-1 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] ${isAdmin ? "grid-cols-5" : "grid-cols-4"}`}>
+        <div className={`mx-auto grid w-full max-w-screen-sm gap-1 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] ${isAdmin ? "grid-cols-6" : "grid-cols-5"}`}>
           {items.map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
