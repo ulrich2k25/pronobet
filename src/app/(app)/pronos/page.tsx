@@ -207,7 +207,7 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
         ) : (
           <div className="mt-3">
             <div className="grid gap-3">
-              {ticket.legs.map((l, i) =>
+              {(fullAccess ? ticket.legs.slice(0, 1) : ticket.legs).map((l, i) =>
                 i === 0 || fullAccess ? (
                   <div key={l.fixtureId} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                     <div className="break-words text-sm font-bold text-white">
@@ -235,10 +235,33 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
                 )
               )}
             </div>
-            {fullAccess && ticket.totalOdd && ticket.chance ? (
+            {fullAccess && ticket.legs.length > 1 && (
+              <details className="mt-3 group">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-bold text-[#C9F76B] transition hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">Voir les autres matchs ({ticket.legs.length - 1})</span>
+                  <span className="hidden group-open:inline">Replier</span>
+                </summary>
+                <div className="mt-3 grid gap-3">
+                  {ticket.legs.slice(1).map((l) => (
+                    <div key={l.fixtureId} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                      <div className="break-words text-sm font-bold text-white">
+                        {l.homeName} - {l.awayName}
+                      </div>
+                      <div className="mt-1 text-xs text-white/50">{legDate(l.kickoff)}</div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="break-words text-sm text-white/80">{l.pickLabel}</span>
+                        <span className="shrink-0 rounded-full bg-[#C9F76B]/15 px-3 py-1 text-sm font-black text-[#C9F76B]">
+                          {odd(l.odd)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}            {fullAccess && ticket.totalOdd && ticket.chance ? (
               <div className="mt-4 rounded-2xl border border-[#354A3B] bg-[#142019] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-white/70">Cote totale</span>
+                  <span className="text-sm text-white/70">Cote totale ({ticket.legs.length} match{ticket.legs.length > 1 ? "s" : ""})</span>
                   <span className="text-xl font-black text-[#E2FFAD]">{odd(ticket.totalOdd)}</span>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-white/55">
