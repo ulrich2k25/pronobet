@@ -174,6 +174,14 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
         </p>
       </section>
 
+      {loggedIn && (
+        <Link
+          href={`/matches?${new URLSearchParams({ team1: prono.homeName, team2: prono.awayName, team1Id: String(prono.homeId), team2Id: String(prono.awayId), team1Logo: prono.homeLogo, team2Logo: prono.awayLogo }).toString()}`}
+          className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-[15px] bg-[#C9F76B] px-5 text-center text-sm font-black text-[#0B170D] transition hover:bg-[#D9FF94]"
+        >
+          Analyser {prono.homeName} - {prono.awayName} en détail
+        </Link>
+      )}
       <section className="mt-8">
         <h2 className="text-lg font-extrabold">Ticket du jour</h2>
         {!loggedIn ? (
@@ -337,15 +345,6 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
           excludeAwayId={prono.awayId}
           loggedIn={loggedIn}
         />
-
-        {loggedIn && (
-          <Link
-            href={`/matches?${new URLSearchParams({ team1: prono.homeName, team2: prono.awayName, team1Id: String(prono.homeId), team2Id: String(prono.awayId), team1Logo: prono.homeLogo, team2Logo: prono.awayLogo }).toString()}`}
-            className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-[15px] bg-[#C9F76B] px-5 text-sm font-black text-[#0B170D] transition hover:bg-[#D9FF94]"
-          >
-            Analyser ce match en détail
-          </Link>
-        )}
 
         {!loggedIn && (
           <Link
