@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 
 import { getDailyProno } from "@/lib/dailyProno";
 import { getPronoResults } from "@/lib/pronoResults";
+import { generateDailyTicket, settleTickets } from "@/lib/dailyTicket";
 import { postDailyProno, type TelegramResult } from "@/lib/telegramPost";
 
 export const runtime = "nodejs";
@@ -42,6 +43,21 @@ export async function GET(req: NextRequest) {
   }
 
   // 2. Va chercher les scores des matchs termines.
+  // Scores des tickets passes, puis ticket du jour (3 matchs maximum, cotes 1xBet).
+  let settled = 0;
+  let ticket: { created: boolean; legs: number; reason?: string } | null = null;
+
+  try {
+    settled = await settleTickets();
+  } catch (error) {
+    console.error("Ticket settle failed:", error instanceof Error ? error.message : "UNKNOWN_ERROR");
+  }
+
+  try {
+    ticket = await generateDailyTicket();
+  } catch (error) {
+    console.error("Daily ticket generation failed:", error instanceof Error ? error.message : "UNKNOWN_ERROR");
+  }
   const results = await getPronoResults();
 
   return NextResponse.json(
@@ -49,6 +65,8 @@ export async function GET(req: NextRequest) {
       ok: true,
       prono: prono ? `${prono.homeName} - ${prono.awayName}` : null,
       finished: results.total,
+      ticket,
+      settled,
       telegram,
       executedAt: new Date().toISOString(),
     },

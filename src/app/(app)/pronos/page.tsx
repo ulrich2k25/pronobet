@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import jwt from "jsonwebtoken";
 
 import { getDailyProno } from "@/lib/dailyProno";
 import { getPronoResults, type PronoResultItem } from "@/lib/pronoResults";
+import { getDailyTicket, getYesterdayTicket } from "@/lib/dailyTicket";
+import { getDb } from "@/lib/db";
 import LockedMatches from "@/components/LockedMatches";
 import { trackVisit } from "@/lib/trackVisit";
 
@@ -25,6 +28,21 @@ function fmt(value: string) {
   });
 }
 
+function odd(n: number) {
+  return n.toFixed(2).replace(".", ",");
+}
+
+function legDate(value: string) {
+  const s = new Date(value).toLocaleString("fr-FR", {
+    timeZone: "Africa/Douala",
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 function ResultRow({ r }: { r: PronoResultItem }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
@@ -51,7 +69,37 @@ function ResultRow({ r }: { r: PronoResultItem }) {
 export default async function PronosPage({ searchParams }: { searchParams: Promise<{ src?: string }> }) {
   await trackVisit((await searchParams).src);
   const prono = await getDailyProno();
-  const loggedIn = Boolean((await cookies()).get("pb_token")?.value);
+  const token = (await cookies()).get("pb_token")?.value;
+  let userId: string | null = null;
+
+  try {
+    const secret = process.env.JWT_SECRET;
+    const payload = token && secret ? jwt.verify(token, secret) : null;
+
+    if (payload && typeof payload !== "string" && typeof payload.sub === "string") {
+      userId = payload.sub;
+    }
+  } catch {
+    userId = null;
+  }
+
+  const loggedIn = userId !== null;
+  let fullAccess = false;
+
+  if (userId) {
+    try {
+      const rows = await getDb()`
+        SELECT
+          EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = ${userId}) AS is_admin,
+          EXISTS (SELECT 1 FROM public.subscriptions WHERE user_id = ${userId} AND status = 'active'
+                  AND current_period_start <= NOW() AND current_period_end > NOW()) AS premium
+      `;
+      const r = rows[0] as { is_admin: boolean; premium: boolean };
+      fullAccess = r.is_admin || r.premium;
+    } catch {
+      fullAccess = false;
+    }
+  }
 
   if (!prono) {
     return (
@@ -68,6 +116,11 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
   }
 
   const results = await getPronoResults();
+  const ticket = loggedIn ? await getDailyTicket() : null;
+  const yesterday = await getYesterdayTicket();
+  const yHits = yesterday?.results?.filter((x) => x.hit).length ?? 0;
+  const yTotal = yesterday?.results?.length ?? 0;
+  const yWon = Boolean(yesterday?.settled) && yTotal > 0 && yHits === yTotal;
 
   const p = prono.prediction;
 
@@ -121,6 +174,127 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
         </p>
       </section>
 
+      <section className="mt-8">
+        <h2 className="text-lg font-extrabold">Ticket du jour</h2>
+        {!loggedIn ? (
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+            <p className="text-sm leading-6 text-white/70">
+              Notre sélection du jour : jusqu&apos;à 3 matchs, avec les cotes.
+            </p>
+            <Link
+              href="/register"
+              className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-[15px] bg-[#C9F76B] px-5 text-sm font-black text-[#0B170D] transition hover:bg-[#D9FF94]"
+            >
+              Créer un compte gratuit pour le voir
+            </Link>
+          </div>
+        ) : !ticket ? (
+          <p className="mt-3 text-sm text-white/60">
+            Le ticket du jour n&apos;est pas encore prêt. Reviens dans la matinée.
+          </p>
+        ) : ticket.legs.length === 0 ? (
+          <p className="mt-3 text-sm text-white/60">
+            Pas de ticket aujourd&apos;hui : aucun match ne remplit nos critères.
+          </p>
+        ) : (
+          <div className="mt-3">
+            <div className="grid gap-3">
+              {ticket.legs.map((l, i) =>
+                i === 0 || fullAccess ? (
+                  <div key={l.fixtureId} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                    <div className="break-words text-sm font-bold text-white">
+                      {l.homeName} - {l.awayName}
+                    </div>
+                    <div className="mt-1 text-xs text-white/50">{legDate(l.kickoff)}</div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="break-words text-sm text-white/80">{l.pickLabel}</span>
+                      <span className="shrink-0 rounded-full bg-[#C9F76B]/15 px-3 py-1 text-sm font-black text-[#C9F76B]">
+                        {odd(l.odd)}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    key={l.fixtureId}
+                    href="/abonnement"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3"
+                  >
+                    <span className="text-sm text-white/60">Match {i + 1} verrouillé</span>
+                    <span className="shrink-0 rounded-full border border-[#C9F76B]/40 px-3 py-1 text-xs font-bold text-[#C9F76B]">
+                      Débloquer avec Premium
+                    </span>
+                  </Link>
+                )
+              )}
+            </div>
+            {fullAccess && ticket.totalOdd && ticket.chance ? (
+              <div className="mt-4 rounded-2xl border border-[#354A3B] bg-[#142019] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-white/70">Cote totale</span>
+                  <span className="text-xl font-black text-[#E2FFAD]">{odd(ticket.totalOdd)}</span>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-white/55">
+                  Ta sélection du jour est prête. À toi de jouer sur 1xBet.
+
+                </p>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs leading-5 text-white/55">
+                Débloque tout le ticket et la cote totale avec Premium.
+              </p>
+            )}
+            <div className="mt-4">
+              <a
+                href="https://reffpa.com/L?tag=d_6475494m_2896c_Pronobet&site=6475494&ad=2896"
+                target="_blank"
+                rel="sponsored noopener"
+                aria-label="Parier ici (lien partenaire, nouvel onglet)"
+                className="pb-bet-cta"
+              >
+                <span className="pb-bet-cta__label">PARIER ICI</span>
+                <span className="pb-bet-cta__sub">+18 ans · Jouer comporte des risques</span>
+              </a>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {yesterday && yesterday.legs.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-lg font-extrabold">Ticket d&apos;hier</h2>
+          <p className={yesterday.settled ? (yWon ? "mt-1 text-sm font-bold text-[#C9F76B]" : "mt-1 text-sm font-bold text-white/70") : "mt-1 text-sm text-white/60"}>
+            {yesterday.settled
+              ? `${yWon ? "Ticket gagné" : "Ticket perdu"} · ${yHits} sur ${yTotal} bien prévus`
+              : "Résultat en attente."}
+          </p>
+          <div className="mt-3 grid gap-3">
+            {yesterday.legs.map((l) => {
+              const r = yesterday.results?.find((x) => x.fixtureId === l.fixtureId);
+              return (
+                <div key={l.fixtureId} className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 break-words text-sm font-bold text-white">
+                      {l.homeName} {r ? `${r.homeGoals} - ${r.awayGoals}` : "-"} {l.awayName}
+                    </div>
+                    <span
+                      className={
+                        r && r.hit
+                          ? "shrink-0 rounded-full bg-[#C9F76B]/15 px-3 py-1 text-xs font-bold text-[#C9F76B]"
+                          : "shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/70"
+                      }
+                    >
+                      {r ? (r.hit ? "Bien prévu" : "Raté") : "En attente"}
+                    </span>
+                  </div>
+                  <div className="mt-1 break-words text-xs text-white/50">
+                    {l.pickLabel} · cote {odd(l.odd)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       {results.items.length > 0 && (
         <section className="mt-8">
           <h2 className="text-lg font-extrabold">Dernier résultat</h2>
@@ -183,7 +357,7 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
         )}
       </section>
 
-      <div className="mt-8">
+      {!(loggedIn && ticket && ticket.legs.length > 0) && (<div className="mt-8">
         <a
           href="https://reffpa.com/L?tag=d_6475494m_2896c_Pronobet&site=6475494&ad=2896"
           target="_blank"
@@ -194,7 +368,7 @@ export default async function PronosPage({ searchParams }: { searchParams: Promi
           <span className="pb-bet-cta__label">PARIER ICI</span>
           <span className="pb-bet-cta__sub">+18 ans · Jouer comporte des risques</span>
         </a>
-      </div>
+      </div>)}
     </main>
   );
 }
