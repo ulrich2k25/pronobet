@@ -61,10 +61,14 @@ async function refreshFinishedResults() {
     try {
       await sql`UPDATE public.daily_prono SET last_check = NOW() WHERE day = ${r.day}::date`;
 
-      const date = new Date(r.kickoff).toISOString().slice(0, 10);
+      const kick = new Date(r.kickoff);
+      const date = kick.toISOString().slice(0, 10);
+      // Saison europeenne : juillet a juin.
+      const season = kick.getUTCMonth() >= 6 ? kick.getUTCFullYear() : kick.getUTCFullYear() - 1;
 
       const data = (await footballGet("/fixtures", {
         team: r.home_id,
+        season,
         date,
       })) as { response?: ApiMatch[] };
 
