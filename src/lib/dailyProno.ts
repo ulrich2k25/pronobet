@@ -2,19 +2,12 @@ import "server-only";
 
 import { getDb } from "@/lib/db";
 import { footballGet } from "@/lib/football";
+import { clubWeight, isExcludedCompetition } from "@/lib/bigClubs";
 import {
   calculateStatisticalPrediction,
   type HistoricalFixture,
   type StatisticalPrediction,
 } from "@/lib/statisticalPrediction";
-
-// Championnats suivis : Ligue des champions, Premier League, Liga, Bundesliga, Serie A, Ligue 1.
-const LEAGUE_IDS = new Set([2, 39, 140, 78, 135, 61]);
-
-const TOP_CLUBS = new Set([
-  33, 34, 40, 42, 47, 49, 50, 66, 529, 530, 541, 157, 165, 168, 489, 492, 496,
-  497, 505, 81, 85, 91,
-]);
 
 export type DailyProno = {
   day: string;
@@ -30,7 +23,7 @@ export type DailyProno = {
 
 type ApiFixture = {
   fixture?: { date?: string; status?: { short?: string } };
-  league?: { id?: number };
+  league?: { id?: number; name?: string };
   teams?: {
     home?: { id?: number; name?: string; logo?: string };
     away?: { id?: number; name?: string; logo?: string };
@@ -91,7 +84,7 @@ async function findCandidates(): Promise<Candidate[]> {
 
       if (
         typeof leagueId !== "number" ||
-        !LEAGUE_IDS.has(leagueId) ||
+        isExcludedCompetition(item.league?.name) ||
         typeof kickoff !== "string" ||
         Date.parse(kickoff) <= Date.now() ||
         (status && !["NS", "TBD"].includes(status)) ||
@@ -106,8 +99,9 @@ async function findCandidates(): Promise<Candidate[]> {
 
       if (used.has(`${home.id}:${away.id}`)) continue;
 
-      const h = TOP_CLUBS.has(home.id) ? 1 : 0;
-      const a = TOP_CLUBS.has(away.id) ? 1 : 0;
+      const h = clubWeight(home.id);
+      const a = clubWeight(away.id);
+      if (h + a === 0) continue;
       const score = h + a + (h && a ? 2 : 0) + (leagueId === 2 ? 1 : 0);
 
       found.push({
