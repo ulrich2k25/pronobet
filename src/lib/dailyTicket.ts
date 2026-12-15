@@ -10,6 +10,9 @@ import {
 
 const BOOKMAKER_1XBET = 11;
 const MAX_LEGS = 3;
+const MIN_ODD = 1.01;
+const MAX_ODD = 1.5;
+const MIN_LEGS = 2;
 const MAX_CANDIDATES = 10;
 
 type Pick = "home" | "draw" | "away";
@@ -187,6 +190,9 @@ async function buildLeg(c: Candidate): Promise<TicketLeg | null> {
     // On ne garde que les matchs ou notre calcul et le marche designent le meme favori.
     if (model !== market) return null;
 
+    // Cotes comprises entre 1,01 et 1,50 : seulement des favoris nets.
+    if (odds[model] < MIN_ODD || odds[model] > MAX_ODD) return null;
+
     return {
       fixtureId: c.fixtureId,
       homeId: c.homeId,
@@ -220,10 +226,13 @@ export async function generateDailyTicket(): Promise<{ created: boolean; legs: n
   const candidates = await findCandidates();
   const built = (await Promise.all(candidates.map(buildLeg))).filter((l): l is TicketLeg => l !== null);
 
-  const chosen = built
+  const picked = built
     .sort((a, b) => b.chance - a.chance)
     .slice(0, MAX_LEGS)
     .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+
+  // Un ticket combine au moins deux matchs : sinon, pas de ticket.
+  const chosen = picked.length >= MIN_LEGS ? picked : [];
 
   const totalOdd = chosen.length ? Math.round(chosen.reduce((p, l) => p * l.odd, 1) * 100) / 100 : null;
   const chance = chosen.length ? chosen.reduce((p, l) => p * l.chance, 1) : null;

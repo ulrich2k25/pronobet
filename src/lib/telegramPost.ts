@@ -149,3 +149,60 @@ export async function postDailyProno(prono: DailyProno): Promise<TelegramResult>
 
   return { sent: ok, target: "channel" };
 }
+
+// Message de remplacement : seulement les jours sans prono.
+const NO_PRONO_TEXT = "Pas de prono aujourd'hui : aucun grand match au programme. Retour demain \u26BD";
+
+export async function postNoPronoNotice(): Promise<TelegramResult> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+
+  if (!token) {
+    return { sent: false, target: "none", reason: "TOKEN_MISSING" };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const sql = getDb();
+
+  // Garde-fou : si un prono existe pour aujourd'hui, on n'envoie rien.
+  const exists = await sql`SELECT 1 AS ok FROM public.daily_prono WHERE day = ${today}::date LIMIT 1`;
+  if (exists[0]) {
+    return { sent: false, target: "none", reason: "PRONO_EXISTS" };
+  }
+
+  // Mode test : le message va uniquement dans la conversation privee.
+  if (process.env.TELEGRAM_POST_ENABLED !== "true") {
+    const testId = process.env.TELEGRAM_TEST_CHAT_ID;
+
+    if (!testId) {
+      return { sent: false, target: "none", reason: "POST_DISABLED" };
+    }
+
+    const ok = await telegramSend(token, testId, "[TEST]\n" + NO_PRONO_TEXT);
+    return { sent: ok, target: "test" };
+  }
+
+  const channel = process.env.TELEGRAM_CHANNEL_ID;
+
+  if (!channel) {
+    return { sent: false, target: "none", reason: "CHANNEL_MISSING" };
+  }
+
+  // Un seul envoi par jour, meme si la tache tourne deux fois.
+  const claimed = await sql`
+    INSERT INTO public.telegram_notice (day) VALUES (${today}::date)
+    ON CONFLICT (day) DO NOTHING
+    RETURNING day
+  `;
+
+  if (!claimed[0]) {
+    return { sent: false, target: "channel", reason: "ALREADY_SENT" };
+  }
+
+  const ok = await telegramSend(token, channel, NO_PRONO_TEXT);
+
+  if (!ok) {
+    await sql`DELETE FROM public.telegram_notice WHERE day = ${today}::date`;
+  }
+
+  return { sent: ok, target: "channel" };
+}
