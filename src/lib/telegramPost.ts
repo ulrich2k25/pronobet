@@ -41,14 +41,14 @@ async function buildMessage(p: DailyProno): Promise<string> {
   const index = Math.floor(Date.now() / 86400000) % TEASERS.length;
   const match = `${p.homeName} - ${p.awayName}`;
 
-  // Dernier prono termine : affiche seulement s'il existe, y compris quand il est rate.
+  // Dernier prono termine : affiche seulement s'il est reussi (un prono rate reste sur le site, pas sur Telegram).
   let last = "";
 
   try {
     const r = await getPronoResults();
     const x = r.items[0];
 
-    if (x) {
+    if (x && x.hit) {
       last = `Dernier prono : ${x.homeName} ${x.homeGoals}-${x.awayGoals} ${x.awayName} ${
         x.hit ? "\u2705 bien prévu" : "\u274C raté"
       }`;
